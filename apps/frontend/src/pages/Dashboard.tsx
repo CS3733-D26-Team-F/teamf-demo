@@ -9,12 +9,9 @@ import { useEffect, useState } from "react";
 import { Header } from "../components/Header.tsx";
 import { DOMAIN } from "../const.ts";
 import { useApi } from "../components/api.ts";
-
 import {useTranslation} from "react-i18next";
 import { Transactions } from "../components/mainmenu/Transactions.tsx"
 import { DocStatusWidget } from "../components/statistics/DocStatusWidget.tsx";
-import { useAuth0 } from '@auth0/auth0-react';
-
 
 const DEFAULT_LAYOUTS = {
     "Admin": ['docstats', 'stats'],
@@ -30,7 +27,6 @@ export function Dashboard() {
     const api = useApi();
     const persona = localStorage.getItem('persona') as keyof typeof DEFAULT_LAYOUTS | null;
     const name = localStorage.getItem('username');
-    useAuth0();
 
     const {t} = useTranslation();
 
@@ -62,7 +58,7 @@ export function Dashboard() {
                 if (persona && DEFAULT_LAYOUTS[persona]) {
                     setActiveWidgets(DEFAULT_LAYOUTS[persona]);
                 } else {
-                    setActiveWidgets(['todo']);
+                    setActiveWidgets(['docstats']);
                 }
             }
         };
@@ -74,32 +70,21 @@ export function Dashboard() {
             if (activeWidgets.length > 0) {
                 await api(`${DOMAIN}/removeWidgets`, {
                     method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        username: name,
-                        widgets: activeWidgets
-                    })
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ username: name, widgets: activeWidgets })
                 });
             }
 
             if (newLayout.length > 0) {
                 await api(`${DOMAIN}/addWidgets`, {
                     method: 'POST',
-                    headers: {
-                        'content-type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                        username: name,
-                        widgets: newLayout
-                    })
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({ username: name, widgets: newLayout })
                 });
             }
 
             setActiveWidgets(newLayout);
             setIsEditing(false);
-
         } catch (error) {
             console.error("Failed to sync widgets with database", error);
         }
@@ -152,7 +137,6 @@ export function Dashboard() {
                             </Card>
                     );
                 })}
-
         </>
     );
 }

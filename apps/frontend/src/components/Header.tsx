@@ -6,20 +6,23 @@ import { IconBell, IconCircleFilled } from "@tabler/icons-react";
 import { Chatbot } from "./Chatbot.tsx";
 import { Text } from '@mantine/core';
 import {useTranslation} from "react-i18next";
-import { useApi } from "./api.ts";
+import { useAuth } from "../hooks/useAuth.tsx";
 import { DOMAIN } from "../const";
 import { useEffect, useState } from "react";
 
 export function Header() {
     const personaHook = usePersona();
     const {t} = useTranslation();
-    const api = useApi();
+    const { user } = useAuth();
     const [unreadCount, setUnreadCount] = useState(0);
 
     useEffect(() => {
+        if (!user?.username) return;
         const fetchUnreadCount = async () => {
             try {
-                const response = await api(`${DOMAIN}/notifications`);
+                const response = await fetch(`${DOMAIN}/notifications`, {
+                    headers: { 'X-Username': user.username, 'Cache-Control': 'no-cache' },
+                });
                 if (response.ok) {
                     const data = await response.json();
                     const unread = data.filter((n: { read: boolean }) => !n.read).length;
@@ -30,7 +33,11 @@ export function Header() {
             }
         };
         fetchUnreadCount();
-    }, [api]);
+
+        const onNotificationsChanged = () => fetchUnreadCount();
+        window.addEventListener('notifications-changed', onNotificationsChanged);
+        return () => window.removeEventListener('notifications-changed', onNotificationsChanged);
+    }, [user?.username]);
 
     const isAdmin = personaHook === 'Admin';
     const isUnderwriter = personaHook === 'Underwriter';

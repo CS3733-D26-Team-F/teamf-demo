@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import LoginModal from '../login/LoginModal';
-import {useAuth0} from "@auth0/auth0-react";
 import {useTranslation} from "react-i18next";
 
 // Preload the hero carousel images from the public folder so the slideshow can rotate smoothly.
@@ -14,10 +13,6 @@ export function Hero() {
     // Track which carousel image should currently be visible.
     const [currentIndex, setCurrentIndex] = useState(0);
     const {t} = useTranslation();
-
-    // Auth state determines whether to show the login prompt or the personalized greeting.
-    const {user } = useAuth0();
-    console.log(user);
 
     useEffect(() => {
         // Skip the timer entirely if no hero images are available.

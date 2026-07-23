@@ -26,12 +26,6 @@ export function Credit() {
                     <Stack gap={imageGap}>
                         <Group gap={imageGap}>
                             <CreditCard
-                                tool="PrismaORM"
-                                description="Prisma 7.6.0"
-                                url="https://www.prisma.io/"
-                                logo="https://velog.velcdn.com/images/youngkiu/post/bfb3f3a0-2ca1-4e75-add7-0adfa9cfaa78/image.jpg">
-                            </CreditCard>
-                            <CreditCard
                                 tool="Express"
                                 description="Express 5.2.1"
                                 url="https://expressjs.com/"
@@ -48,12 +42,6 @@ export function Credit() {
                                 description="Node 10.9.2"
                                 url="https://nodejs.org/en"
                                 logo="https://miro.medium.com/v2/resize:fit:1200/1*iiQVXqcPDlh8BsyI2PT14w.png">
-                            </CreditCard>
-                            <CreditCard
-                                tool="Supabase"
-                                description="Supabase 2.102.1"
-                                url="https://supabase.com/docs"
-                                logo="https://chaechae.life/images/blog/thumbnails/supabase-logo.webp">
                             </CreditCard>
                         </Group>
                         <Group gap={imageGap}>
@@ -113,26 +101,8 @@ export function Credit() {
                                 url="https://tailwindcss.com/docs/installation/using-vite"
                                 logo="https://static.vecteezy.com/system/resources/previews/067/565/433/non_2x/tailwind-css-logo-rounded-free-png.png">
                             </CreditCard>
-                            <CreditCard
-                                tool="Auth0"
-                                description="Auth0 version 2.16.1"
-                                url="https://manage.auth0.com/"
-                                logo="https://images.ctfassets.net/2ntc334xpx65/7xwGomgGQpkGyi4G0Mbtyv/f995abfa6a94aba745b002e5196646cf/Silver_Auth0.jpg">
-                            </CreditCard>
                         </Group>
                         <Group gap={imageGap}>
-                            <CreditCard
-                                tool="Mistral AI"
-                                description="Mistral-large-latest"
-                                url="https://mistral.ai/"
-                                logo="https://www.ia-espana.es/wp-content/uploads/2024/11/mistral-ai-1.png">
-                            </CreditCard>
-                            <CreditCard
-                                tool="Tesseract OCR"
-                                description="tesseract.js 7.0.0"
-                                url="https://github.com/tesseract-ocr/tesseract"
-                                logo="https://a.fsdn.com/allura/mirror/tesseract-js/icon?1744024618?&w=120">
-                            </CreditCard>
                             <CreditCard
                                 tool="Docker"
                                 description="Docker 29.2.1"

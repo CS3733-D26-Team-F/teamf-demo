@@ -1,7 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { useChat } from '@ai-sdk/react';
-import { DefaultChatTransport } from 'ai';
-import type { UIMessage } from 'ai';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
     Drawer, Stack, Textarea, Paper, Text, ScrollArea,
     Group, ActionIcon, Loader, Anchor, Button, Badge, Modal,
@@ -276,8 +273,8 @@ function ConfirmationCard({ output, onConfirm, onCancel }: {
 
             <Text size="xs" c="dimmed" mb="sm">
                 {isDelete
-                    ? 'This will permanently delete this employee from both the portal and Auth0. This action cannot be undone.'
-                    : 'This will create a new employee account in the portal and Auth0.'}
+                    ? 'This will permanently delete this employee from the portal. This action cannot be undone.'
+                    : 'This will create a new employee account in the portal.'}
             </Text>
 
             <Group gap="xs" justify="flex-end">
@@ -486,32 +483,85 @@ export function Chatbot() {
         setInitialGreeting(greetings[Math.floor(Math.random() * greetings.length)]);
     }, [displayName, dbUsername]);
 
-    const savedHistory = (): UIMessage[] => {
+    const savedHistory = (): ChatMessage[] => {
         try {
             const s = sessionStorage.getItem('chatHistory');
             return s ? JSON.parse(s) : [];
         } catch { return []; }
     };
 
-    const { messages, setMessages, sendMessage, status, error, stop } = useChat({
-        transport: new DefaultChatTransport({
-            api: `${DOMAIN}/api/chat`,
-            body: { username: dbUsername, displayName }
-        }),
-        messages: savedHistory(),
-        onError: (err) => console.error('Chat error:', err),
-        onFinish: () => {
+    type ChatMessage = {
+        id: string;
+        role: 'user' | 'assistant';
+        content: string;
+        parts?: { type: string; text?: string; [key: string]: any }[];
+    };
+
+    const [messages, setMessages] = useState<ChatMessage[]>(savedHistory);
+    const [status, setStatus] = useState<'idle' | 'submitted' | 'streaming'>('idle');
+    const [error, setError] = useState<string | null>(null);
+    const abortRef = useRef<AbortController | null>(null);
+
+    const sendMessage = useCallback(async (payload: { text: string }) => {
+        if (!payload.text.trim() || status === 'submitted' || status === 'streaming') return;
+
+        const userMsg: ChatMessage = {
+            id: 'user-' + Date.now(),
+            role: 'user',
+            content: payload.text,
+            parts: [{ type: 'text', text: payload.text }],
+        };
+
+        const updatedMessages = [...messages, userMsg];
+        setMessages(updatedMessages);
+        setStatus('submitted');
+        setError(null);
+
+        try {
+            abortRef.current = new AbortController();
+            const res = await fetch(`${DOMAIN}/api/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    messages: updatedMessages.map(m => ({ role: m.role, content: m.content })),
+                    username: dbUsername,
+                    displayName,
+                }),
+                signal: abortRef.current.signal,
+            });
+
+            if (!res.ok) throw new Error(`Chat request failed: ${res.status}`);
+
+            const assistantMsg: ChatMessage = await res.json();
+            if (!assistantMsg.parts) {
+                assistantMsg.parts = [{ type: 'text', text: assistantMsg.content }];
+            }
+
+            setMessages(prev => [...prev, assistantMsg]);
+        } catch (err: any) {
+            if (err.name !== 'AbortError') {
+                console.error('Chat error:', err);
+                setError('Service temporarily unavailable.');
+            }
+        } finally {
+            setStatus('idle');
+            abortRef.current = null;
             setTimeout(() => {
                 if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
             }, 100);
         }
-    });
+    }, [messages, status, dbUsername, displayName]);
+
+    const stop = useCallback(() => {
+        abortRef.current?.abort();
+        setStatus('idle');
+    }, []);
 
     useEffect(() => {
         for (const m of messages) {
-            for (const part of (m.parts as any[]) ?? []) {
-                if (part.type === 'tool-changeTheme' && part.state === 'output-available' && part.output?.themeChange) {
-                    const newTheme = part.output.themeChange;
+            for (const part of m.parts ?? []) {
+                if (part.type === 'tool-changeTheme' && part.themeChange) {
+                    const newTheme = part.themeChange;
                     localStorage.setItem('theme', newTheme);
                     document.documentElement.setAttribute('data-theme', newTheme === 'high-visibility' ? 'high-visibility' : ' ');
                     window.dispatchEvent(new CustomEvent('themeChange', { detail: newTheme }));
@@ -522,16 +572,7 @@ export function Chatbot() {
 
     useEffect(() => {
         if (messages.length > 0) {
-            const clean = messages.filter(m => {
-                if (m.role === 'user') return true;
-                if (m.role === 'assistant') {
-                    const parts = m.parts as any[];
-                    if (!parts?.length) return false;
-                    return !parts.some(p => p.type === 'tool-invocation' && p.toolInvocation?.state !== 'result');
-                }
-                return false;
-            });
-            sessionStorage.setItem('chatHistory', JSON.stringify(clean));
+            sessionStorage.setItem('chatHistory', JSON.stringify(messages));
         }
     }, [messages]);
 
@@ -747,7 +788,7 @@ export function Chatbot() {
                         <Avatar src={avatar} size="md" radius="xl" />
                         <Box>
                             <Text fw={700} size="sm" lh={1.2}>Hanover AI Assistant</Text>
-                            <Text size="xs" c="dimmed" lh={1.2}>Powered by Mistral</Text>
+                            <Text size="xs" c="dimmed" lh={1.2}>Demo Assistant</Text>
                         </Box>
                         <Group gap={4} ml="auto">
                             <Tooltip label="Clear conversation" withArrow>
@@ -819,7 +860,7 @@ export function Chatbot() {
                                                     }}
                                                 >
                                                     <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-                                                        {(m.parts as any[])?.find(p => p.type === 'text')?.text || ''}
+                                                        {m.parts?.find(p => p.type === 'text')?.text || m.content}
                                                     </Text>
                                                 </Paper>
                                             </Box>
@@ -832,7 +873,7 @@ export function Chatbot() {
                                                 <Text size="xs" c="dimmed" mb={4} fw={500}>Hanover AI</Text>
 
                                                 {/* Text parts */}
-                                                {(m.parts as any[])
+                                                {m.parts
                                                     ?.filter(p => p.type === 'text' && p.text?.trim())
                                                     .map((part, i) => (
                                                         <Paper key={i} p="sm" radius="md" mb="xs" style={{ background: 'var(--mantine-color-gray-0)', border: '1px solid var(--mantine-color-gray-2)' }}>
@@ -856,7 +897,7 @@ export function Chatbot() {
                                                     ))}
 
                                                 {/* Tool parts */}
-                                                {(m.parts as any[])?.filter(p => p.type?.startsWith('tool-')).map((part, i) => {
+                                                {m.parts?.filter(p => p.type?.startsWith('tool-')).map((part, i) => {
                                                     const toolName = part.type?.replace('tool-', '');
                                                     const isLoading = part.state === 'input-streaming' || part.state === 'input-available';
 
@@ -872,7 +913,7 @@ export function Chatbot() {
                                                         );
                                                     }
 
-                                                    if (part.state === 'output-available') {
+                                                    if (part.state === 'output-available' || (!part.state && part.text)) {
                                                         return <ToolResultRenderer key={i} part={part} onView={handleView} onSendMessage={(text) => { sendMessage({ text }); }} />;
                                                     }
 

@@ -186,6 +186,7 @@ export function Notifications() {
             );
             await Promise.all(promises);
             setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+            window.dispatchEvent(new Event('notifications-changed'));
             closeMarkAllRead();
         } catch (error) {
             console.error(t('noti_fail_mark'), error);
@@ -201,6 +202,7 @@ export function Notifications() {
             );
             await Promise.all(promises);
             setNotifications([]);
+            window.dispatchEvent(new Event('notifications-changed'));
             closeClearAll();
         } catch (error) {
             console.error(t('noti_fail_clear'), error);
@@ -227,6 +229,7 @@ export function Notifications() {
                 setNotifications(prev => prev.map(n => 
                     n.notid === notid ? { ...n, read } : n
                 ));
+                window.dispatchEvent(new Event('notifications-changed'));
             }
         } catch (error) {
             console.error(t('noti_fail_read'), error);
@@ -241,6 +244,7 @@ export function Notifications() {
 
             if (response.ok) {
                 setNotifications(prev => prev.filter(n => n.notid !== notid));
+                window.dispatchEvent(new Event('notifications-changed'));
             }
         } catch (error) {
             console.error(t('noti_fail_delete'), error);

@@ -1,8 +1,8 @@
 import { ManageEmployeesForm} from "./pages/ManageEmployeesForm.tsx";
 import { MainMenu } from './pages/MainMenu';
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import './App.css'
-import {Auth0Provider, useAuth0} from "@auth0/auth0-react";
+import { AuthProvider, useAuth } from "./hooks/useAuth.tsx";
 import Documents from "./pages/Documents";
 import { Archive } from './pages/Archive';
 import { Notifications } from './pages/Notifications';
@@ -13,48 +13,33 @@ import { CommandPalette } from './components/CommandPalette'
 import { Dashboard } from './pages/Dashboard.tsx';
 
 function RootRoute() {
-    const { isAuthenticated } = useAuth0();
+    const { isAuthenticated } = useAuth();
     return isAuthenticated ? <Dashboard /> : <MainMenu />;
 }
-// Top-level application shell:
-// - configures Auth0 once for the whole app
-// - wires up client-side routing
-// - maps routes to page components
-export default function App() {
 
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+    const { isAuthenticated, isLoading } = useAuth();
+    if (isLoading) return null;
+    return isAuthenticated ? <>{children}</> : <Navigate to="/" />;
+}
+
+export default function App() {
     return (
-        // Auth0Provider makes authentication state and login/logout helpers
-        // available to all child components.
-        <Auth0Provider
-            domain= {import.meta.env.VITE_AUTH0_DOMAIN}
-            clientId= {import.meta.env.VITE_AUTH0_CLIENT_ID}
-            authorizationParams={{
-                // After Auth0 login, return to the app root.
-                redirect_uri: window.location.origin + '/',
-                // API audience requested for backend access.
-                audience: import.meta.env.VITE_AUTH0_AUDIENCE,
-                // Scopes requested for the user's identity and API access.
-                scope: "openid profile email read:profile read:data read:api offline_access"
-            }}
-            // Persist session across page reloads.
-            useRefreshTokens = {true}
-            cacheLocation = "localstorage"
-        >
+        <AuthProvider>
             <BrowserRouter>
                 <CommandPalette />
-                {/* Define the app's main navigation routes. */}
                 <Routes>
                     <Route path="/" element={<RootRoute />}/>
-                    <Route path="/dashboard" element={<Dashboard />}/>
-                    <Route path="/documents" element={<Documents />} />
-                    <Route path="/manageemployees" element={<ManageEmployeesForm />} />
-                    <Route path="/archive" element={<Archive />}/>
-                    <Route path="/notifications" element={<Notifications />} />
+                    <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>}/>
+                    <Route path="/documents" element={<ProtectedRoute><Documents /></ProtectedRoute>} />
+                    <Route path="/manageemployees" element={<ProtectedRoute><ManageEmployeesForm /></ProtectedRoute>} />
+                    <Route path="/archive" element={<ProtectedRoute><Archive /></ProtectedRoute>}/>
+                    <Route path="/notifications" element={<ProtectedRoute><Notifications /></ProtectedRoute>} />
                     <Route path="/about" element={<About />}/>
                     <Route path="/credit" element={<Credit />}/>
                 </Routes>
                 <Footer />
             </BrowserRouter>
-        </Auth0Provider>
+        </AuthProvider>
     );
 }

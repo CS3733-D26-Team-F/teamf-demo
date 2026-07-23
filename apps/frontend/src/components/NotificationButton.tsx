@@ -3,7 +3,6 @@ import {useDisclosure} from "@mantine/hooks";
 import { FaPlus } from "react-icons/fa";
 import { useForm } from '@mantine/form';
 import {useEffect, useState} from "react";
-import {useAuth0} from "@auth0/auth0-react";
 import {useTranslation} from "react-i18next";
 import {useApi} from "./api.ts";
 import {DOMAIN} from "../const.ts";
@@ -13,7 +12,6 @@ export function NotificationButton() {
     const [opened, {open, close}] = useDisclosure(false);
     const [employees, setEmployees] = useState<{ value: string; label: string }[]>([]);
     const {t} = useTranslation();
-    const { getAccessTokenSilently } = useAuth0();
     const api = useApi();
 
     useEffect(() => {

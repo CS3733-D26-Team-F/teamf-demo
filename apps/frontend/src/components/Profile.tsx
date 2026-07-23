@@ -1,4 +1,3 @@
-import {useAuth0} from "@auth0/auth0-react";
 import {useEffect, useState} from 'react';
 import {Stack, Button, Menu, Modal, Select, Text} from '@mantine/core';
 import {IconChevronDown} from '@tabler/icons-react';
@@ -8,8 +7,8 @@ import ThemeToggle from "./ThemeToggle";
 import i18n from "../i18n.ts";
 import {useTranslation} from "react-i18next";
 import {ProfileComponent} from "./ProfilePage/ImageCard.tsx";
+import {useAuth} from "../hooks/useAuth.tsx";
 
-// Lightweight fallback avatar shown when no custom profile picture is available.
 const placeholderProfilePicture =
     'data:image/svg+xml;charset=UTF-8,' +
     encodeURIComponent(
@@ -17,11 +16,10 @@ const placeholderProfilePicture =
     );
 
 export function Profile() {
-    // Initialize from localStorage so the header can render immediately on page load.
     const [profilePicture, setProfilePicture] = useState<string | undefined>(() => (
         localStorage.getItem('pfp_URL') ?? localStorage.getItem('profilePicture') ?? undefined
     ));
-    const {isAuthenticated, user, logout} = useAuth0();
+    const {isAuthenticated, logout} = useAuth();
     const [settingsOpened, {open: openSettings, close: closeSettings}] = useDisclosure(false);
     const [profileOpened, {open: openProfile, close: closeProfile}] = useDisclosure(false);
 
@@ -44,59 +42,38 @@ export function Profile() {
         translate(currentLanguage);
     }, []);
 
-    // Prefer employee name, then username, then Auth0 nickname as the display label.
     const displayName =
         localStorage.getItem('first_name') && localStorage.getItem('first_name') !== 'undefined'
             ? localStorage.getItem('first_name')
             : localStorage.getItem('username') && localStorage.getItem('username') !== 'undefined'
                 ? localStorage.getItem('username')
-                : user?.nickname || 'User';
+                : 'User';
 
     useEffect(() => {
-        // Use the saved username first, then fall back to the Auth0 nickname.
-        const username = localStorage.getItem('username') || user?.nickname;
-        
-        if (!username) {
-            return;
-        }
+        const username = localStorage.getItem('username');
+        if (!username) return;
 
-        // Refresh employee details from the backend so localStorage stays current.
         fetch(`${DOMAIN}/getEmployee`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({username}),
         })
             .then((res) => {
-                if (!res.ok) {
-                    return null;
-                }
+                if (!res.ok) return null;
                 return res.json();
             })
             .then((payload) => {
                 const employee = payload?.data;
-                if (!employee) {
-                    return;
-                }
+                if (!employee) return;
 
-                // Keep the latest profile picture in state for immediate UI updates.
                 const url = employee.pfp_URL ?? undefined;
                 setProfilePicture(url);
 
-                // Sync commonly used profile fields into localStorage for the rest of the app.
-                if (employee.username) {
-                    localStorage.setItem('username', employee.username);
-                }
-                if (employee.first_name) {
-                    localStorage.setItem('first_name', employee.first_name);
-                }
-                if (employee.persona) {
-                    localStorage.setItem('persona', employee.persona);
-                }
-                if (employee.empid) {
-                    localStorage.setItem('empid', String(employee.empid));
-                }
+                if (employee.username) localStorage.setItem('username', employee.username);
+                if (employee.first_name) localStorage.setItem('first_name', employee.first_name);
+                if (employee.persona) localStorage.setItem('persona', employee.persona);
+                if (employee.empid) localStorage.setItem('empid', String(employee.empid));
 
-                // Save the image URL when present; otherwise fall back to the placeholder avatar.
                 if (url) {
                     localStorage.setItem('pfp_URL', url);
                 } else {
@@ -104,19 +81,13 @@ export function Profile() {
                     setProfilePicture(placeholderProfilePicture);
                 }
             })
-            .catch(() => {
-                // Keep existing localStorage fallback if the request fails.
-            });
-    }, [user?.nickname]);
+            .catch(() => {});
+    }, []);
 
-    // Clear local session data before sending the user back to the app's landing origin.
     function handleLogout() {
-        localStorage.clear();
-        sessionStorage.removeItem('chatHistory');
-        logout({ logoutParams: { returnTo: window.location.origin } });
+        logout();
     }
 
-    // Hide the profile menu entirely for guest/unauthenticated visitors.
     if (localStorage.getItem('persona') !== 'Guest' || localStorage.getItem('username') !== null) {
         return (
             <>
@@ -141,7 +112,6 @@ export function Profile() {
                                         border: '1px solid var(--color-pale-sky)',
                                     }}
                                     onError={(event) => {
-                                        // Replace broken images with the fallback avatar.
                                         setProfilePicture(placeholderProfilePicture);
                                         event.currentTarget.src = placeholderProfilePicture;
                                     }}

@@ -3,7 +3,6 @@ import { AccessDenied } from "../components/AccessDenied.tsx"
 import { EmployeeListView } from "../components/ManageEmployees/ListView.tsx"
 import { PageTitle } from "../components/Title.tsx";
 import { usePersona } from "../hooks/usePersona";
-import { useAuth0 } from "@auth0/auth0-react";
 import { Button, Group } from "@mantine/core";
 import { HelpModal } from "../components/helpModal.tsx";
 
@@ -12,22 +11,20 @@ import { IconHelp } from "@tabler/icons-react";
 import { useState } from "react";
 
 export function ManageEmployeesForm() {
-    
+
 
     const [ openHelpModal, setOpenHelpModal ] = useState(false);
 
     // Persona from the auth/session layer determines whether the user is an Admin.
     const persona = usePersona();
-    // Auth0 loading state is used so we can show a brief access-check message
-    // before deciding whether to render the page or deny access.
-    const { isLoading } = useAuth0();
+    const isLoading = false;
     const {t} = useTranslation();
 
     // Allow access if the current persona is Admin; localStorage is used as a fallback
     // for cases where the session state is still being resolved.
     const allowedAccess = persona === 'Admin' || localStorage.getItem('persona') === 'Admin';
 
-    // While Auth0 is still resolving and we do not yet know the final access result,
+    // While auth is still resolving and we do not yet know the final access result,
     // show a lightweight loading state instead of flashing the wrong screen.
     if (isLoading && !allowedAccess) {
         return (
@@ -47,7 +44,11 @@ export function ManageEmployeesForm() {
                     {t('employees')} - Hanover Insurance
                 </title>
                 <Header />
-                <Group>
+                <Group
+                    style={{
+                        padding: "0 var(--mantine-spacing-md)"
+                    }}
+                >
                     <PageTitle title={t('employees')} />
                     <Button
                             variant="default"
