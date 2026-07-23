@@ -23,7 +23,11 @@ const distPath = path.resolve(__dirname, "../frontend/dist");
 const staticPath = path.join(distPath);
 
 app.use(cors({
-    origin: ["http://localhost:5173", "http://localhost:5175"],
+    origin: [
+        "http://localhost:5173",
+        "http://localhost:5175",
+        "https://cs3733.lunarflame.dev",
+    ],
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
     credentials: true,
 }));

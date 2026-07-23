@@ -1,0 +1,7 @@
+node_modules
+.turbo
+.git
+apps/frontend/dist
+apps/backend/uploads
+apps/backend/.env
+*.log
