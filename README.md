@@ -56,7 +56,11 @@ This repository contains the full application stack for the project:
 
 From the repository root: `npm install`
 
-### 2) Configure backend environment variables
+### 2) Configure environment variables
+
+Create a root `.env` (see `.env.example`) with `DOMAIN` set to the public domain the site is served from (for example `DOMAIN=example.com`, with or without `https://`). The server refuses to start if `DOMAIN` is missing. The same value is used for CORS and injected into the served frontend at runtime.
+
+For local Vite development, API calls go to `http://localhost:3001` through the dev proxy, so no `DOMAIN` is needed for the frontend dev server (the backend still requires it).
 
 Create `apps/backend/.env` and add the required database connection values:
 - DATABASE_URL="<your-postgres-connection-string>"
